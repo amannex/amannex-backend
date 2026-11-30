@@ -1,7 +1,12 @@
 <?php
 /**
- * Register Custom Post Type: Projects
- * For AmanneX Portfolio Website (Headless & REST API ready)
+ * Plugin Name: My Projects
+ * Plugin URI: https://amannex.me
+ * Description: Registers the Projects Custom Post Type, Taxonomies, Meta Fields, and REST API endpoints for the AmanneX Portfolio.
+ * Version: 1.0.0
+ * Author: Aman Saifi
+ * Author URI: https://amannex.me
+ * Text Domain: my-projects
  */
 
 if (!defined('ABSPATH')) {
@@ -14,38 +19,38 @@ if (!defined('ABSPATH')) {
 function amannex_register_projects_cpt() {
     // 1. Project Post Type Labels
     $labels = [
-        'name'                  => _x('Projects', 'Post Type General Name', 'amannex'),
-        'singular_name'         => _x('Project', 'Post Type Singular Name', 'amannex'),
-        'menu_name'             => __('Projects', 'amannex'),
-        'name_admin_bar'        => __('Project', 'amannex'),
-        'archives'              => __('Project Archives', 'amannex'),
-        'attributes'            => __('Project Attributes', 'amannex'),
-        'parent_item_colon'     => __('Parent Project:', 'amannex'),
-        'all_items'             => __('All Projects', 'amannex'),
-        'add_new_item'          => __('Add New Project', 'amannex'),
-        'add_new'               => __('Add New', 'amannex'),
-        'new_item'              => __('New Project', 'amannex'),
-        'edit_item'             => __('Edit Project', 'amannex'),
-        'update_item'           => __('Update Project', 'amannex'),
-        'view_item'             => __('View Project', 'amannex'),
-        'view_items'            => __('View Projects', 'amannex'),
-        'search_items'          => __('Search Projects', 'amannex'),
-        'not_found'             => __('No projects found', 'amannex'),
-        'not_found_in_trash'    => __('No projects found in Trash', 'amannex'),
-        'featured_image'        => __('Project Cover Image', 'amannex'),
-        'set_featured_image'    => __('Set project cover image', 'amannex'),
-        'remove_featured_image' => __('Remove cover image', 'amannex'),
-        'use_featured_image'    => __('Use as cover image', 'amannex'),
-        'insert_into_item'      => __('Insert into project', 'amannex'),
-        'uploaded_to_this_item' => __('Uploaded to this project', 'amannex'),
-        'items_list'            => __('Projects list', 'amannex'),
-        'items_list_navigation' => __('Projects list navigation', 'amannex'),
-        'filter_items_list'     => __('Filter projects list', 'amannex'),
+        'name'                  => _x('Projects', 'Post Type General Name', 'my-projects'),
+        'singular_name'         => _x('Project', 'Post Type Singular Name', 'my-projects'),
+        'menu_name'             => __('Projects', 'my-projects'),
+        'name_admin_bar'        => __('Project', 'my-projects'),
+        'archives'              => __('Project Archives', 'my-projects'),
+        'attributes'            => __('Project Attributes', 'my-projects'),
+        'parent_item_colon'     => __('Parent Project:', 'my-projects'),
+        'all_items'             => __('All Projects', 'my-projects'),
+        'add_new_item'          => __('Add New Project', 'my-projects'),
+        'add_new'               => __('Add New', 'my-projects'),
+        'new_item'              => __('New Project', 'my-projects'),
+        'edit_item'             => __('Edit Project', 'my-projects'),
+        'update_item'           => __('Update Project', 'my-projects'),
+        'view_item'             => __('View Project', 'my-projects'),
+        'view_items'            => __('View Projects', 'my-projects'),
+        'search_items'          => __('Search Projects', 'my-projects'),
+        'not_found'             => __('No projects found', 'my-projects'),
+        'not_found_in_trash'    => __('No projects found in Trash', 'my-projects'),
+        'featured_image'        => __('Project Cover Image', 'my-projects'),
+        'set_featured_image'    => __('Set project cover image', 'my-projects'),
+        'remove_featured_image' => __('Remove cover image', 'my-projects'),
+        'use_featured_image'    => __('Use as cover image', 'my-projects'),
+        'insert_into_item'      => __('Insert into project', 'my-projects'),
+        'uploaded_to_this_item' => __('Uploaded to this project', 'my-projects'),
+        'items_list'            => __('Projects list', 'my-projects'),
+        'items_list_navigation' => __('Projects list navigation', 'my-projects'),
+        'filter_items_list'     => __('Filter projects list', 'my-projects'),
     ];
 
     $args = [
-        'label'                 => __('Project', 'amannex'),
-        'description'           => __('Portfolio project showcase', 'amannex'),
+        'label'                 => __('Project', 'my-projects'),
+        'description'           => __('Portfolio project showcase', 'my-projects'),
         'labels'                => $labels,
         'supports'              => ['title', 'editor', 'thumbnail', 'excerpt', 'custom-fields', 'revisions'],
         'taxonomies'            => ['project_category', 'project_tech'],
@@ -75,17 +80,17 @@ function amannex_register_projects_cpt() {
 
     // 2. Project Categories Taxonomy (e.g. Web Dev, Mobile App, UI/UX)
     $cat_labels = [
-        'name'              => _x('Project Categories', 'taxonomy general name', 'amannex'),
-        'singular_name'     => _x('Project Category', 'taxonomy singular name', 'amannex'),
-        'search_items'      => __('Search Project Categories', 'amannex'),
-        'all_items'         => __('All Project Categories', 'amannex'),
-        'parent_item'       => __('Parent Category', 'amannex'),
-        'parent_item_colon' => __('Parent Category:', 'amannex'),
-        'edit_item'         => __('Edit Category', 'amannex'),
-        'update_item'       => __('Update Category', 'amannex'),
-        'add_new_item'      => __('Add New Category', 'amannex'),
-        'new_item_name'     => __('New Category Name', 'amannex'),
-        'menu_name'         => __('Categories', 'amannex'),
+        'name'              => _x('Project Categories', 'taxonomy general name', 'my-projects'),
+        'singular_name'     => _x('Project Category', 'taxonomy singular name', 'my-projects'),
+        'search_items'      => __('Search Project Categories', 'my-projects'),
+        'all_items'         => __('All Project Categories', 'my-projects'),
+        'parent_item'       => __('Parent Category', 'my-projects'),
+        'parent_item_colon' => __('Parent Category:', 'my-projects'),
+        'edit_item'         => __('Edit Category', 'my-projects'),
+        'update_item'       => __('Update Category', 'my-projects'),
+        'add_new_item'      => __('Add New Category', 'my-projects'),
+        'new_item_name'     => __('New Category Name', 'my-projects'),
+        'menu_name'         => __('Categories', 'my-projects'),
     ];
 
     register_taxonomy('project_category', ['project'], [
@@ -101,20 +106,20 @@ function amannex_register_projects_cpt() {
 
     // 3. Project Technologies / Tags Taxonomy (e.g. Next.js, React, Docker, Tailwind)
     $tech_labels = [
-        'name'                       => _x('Technologies', 'taxonomy general name', 'amannex'),
-        'singular_name'              => _x('Technology', 'taxonomy singular name', 'amannex'),
-        'search_items'               => __('Search Technologies', 'amannex'),
-        'popular_items'              => __('Popular Technologies', 'amannex'),
-        'all_items'                  => __('All Technologies', 'amannex'),
-        'edit_item'                  => __('Edit Technology', 'amannex'),
-        'update_item'                => __('Update Technology', 'amannex'),
-        'add_new_item'               => __('Add New Technology', 'amannex'),
-        'new_item_name'              => __('New Technology Name', 'amannex'),
-        'separate_items_with_commas' => __('Separate technologies with commas', 'amannex'),
-        'add_or_remove_items'        => __('Add or remove technologies', 'amannex'),
-        'choose_from_most_used'      => __('Choose from most used technologies', 'amannex'),
-        'not_found'                  => __('No technologies found.', 'amannex'),
-        'menu_name'                  => __('Technologies', 'amannex'),
+        'name'                       => _x('Technologies', 'taxonomy general name', 'my-projects'),
+        'singular_name'              => _x('Technology', 'taxonomy singular name', 'my-projects'),
+        'search_items'               => __('Search Technologies', 'my-projects'),
+        'popular_items'              => __('Popular Technologies', 'my-projects'),
+        'all_items'                  => __('All Technologies', 'my-projects'),
+        'edit_item'                  => __('Edit Technology', 'my-projects'),
+        'update_item'                => __('Update Technology', 'my-projects'),
+        'add_new_item'               => __('Add New Technology', 'my-projects'),
+        'new_item_name'              => __('New Technology Name', 'my-projects'),
+        'separate_items_with_commas' => __('Separate technologies with commas', 'my-projects'),
+        'add_or_remove_items'        => __('Add or remove technologies', 'my-projects'),
+        'choose_from_most_used'      => __('Choose from most used technologies', 'my-projects'),
+        'not_found'                  => __('No technologies found.', 'my-projects'),
+        'menu_name'                  => __('Technologies', 'my-projects'),
     ];
 
     register_taxonomy('project_tech', ['project'], [
@@ -189,7 +194,7 @@ add_action('init', 'amannex_register_project_meta');
 function amannex_add_project_meta_boxes() {
     add_meta_box(
         'amannex_project_details',
-        __('Project Links & Details', 'amannex'),
+        __('Project Links & Details', 'my-projects'),
         'amannex_render_project_meta_box',
         'project',
         'normal',
@@ -261,38 +266,38 @@ function amannex_render_project_meta_box($post) {
 
     <div class="amannex-meta-grid">
         <div class="amannex-field">
-            <label for="project_url"><?php _e('Live Demo URL', 'amannex'); ?></label>
+            <label for="project_url"><?php _e('Live Demo URL', 'my-projects'); ?></label>
             <input type="url" id="project_url" name="project_url" value="<?php echo esc_url($project_url); ?>" placeholder="https://example.com" />
-            <span class="description"><?php _e('Public link to view the deployed project.', 'amannex'); ?></span>
+            <span class="description"><?php _e('Public link to view the deployed project.', 'my-projects'); ?></span>
         </div>
 
         <div class="amannex-field">
-            <label for="github_url"><?php _e('GitHub / Repository URL', 'amannex'); ?></label>
+            <label for="github_url"><?php _e('GitHub / Repository URL', 'my-projects'); ?></label>
             <input type="url" id="github_url" name="github_url" value="<?php echo esc_url($github_url); ?>" placeholder="https://github.com/user/project" />
-            <span class="description"><?php _e('Source code link for this project.', 'amannex'); ?></span>
+            <span class="description"><?php _e('Source code link for this project.', 'my-projects'); ?></span>
         </div>
 
         <div class="amannex-field">
-            <label for="client_name"><?php _e('Client / Company', 'amannex'); ?></label>
+            <label for="client_name"><?php _e('Client / Company', 'my-projects'); ?></label>
             <input type="text" id="client_name" name="client_name" value="<?php echo esc_attr($client_name); ?>" placeholder="e.g. Acme Corp or Personal" />
-            <span class="description"><?php _e('Organization or client the project was built for.', 'amannex'); ?></span>
+            <span class="description"><?php _e('Organization or client the project was built for.', 'my-projects'); ?></span>
         </div>
 
         <div class="amannex-field">
-            <label for="project_role"><?php _e('Your Role', 'amannex'); ?></label>
+            <label for="project_role"><?php _e('Your Role', 'my-projects'); ?></label>
             <input type="text" id="project_role" name="project_role" value="<?php echo esc_attr($project_role); ?>" placeholder="e.g. Full-Stack Developer, UI Designer" />
-            <span class="description"><?php _e('Your key responsibilities or title.', 'amannex'); ?></span>
+            <span class="description"><?php _e('Your key responsibilities or title.', 'my-projects'); ?></span>
         </div>
 
         <div class="amannex-field full-width">
-            <label for="project_year"><?php _e('Timeline / Year', 'amannex'); ?></label>
+            <label for="project_year"><?php _e('Timeline / Year', 'my-projects'); ?></label>
             <input type="text" id="project_year" name="project_year" value="<?php echo esc_attr($project_year); ?>" placeholder="e.g. 2024 - 2025" />
-            <span class="description"><?php _e('Completion year or timeframe.', 'amannex'); ?></span>
+            <span class="description"><?php _e('Completion year or timeframe.', 'my-projects'); ?></span>
         </div>
 
         <div class="amannex-checkbox-field">
             <input type="checkbox" id="featured_project" name="featured_project" value="1" <?php checked($featured_project, '1'); ?> />
-            <label for="featured_project"><?php _e('Mark as Featured Project (highlight on portfolio home page)', 'amannex'); ?></label>
+            <label for="featured_project"><?php _e('Mark as Featured Project (highlight on portfolio home page)', 'my-projects'); ?></label>
         </div>
     </div>
     <?php
@@ -377,3 +382,15 @@ function amannex_add_project_rest_fields() {
     ]);
 }
 add_action('rest_api_init', 'amannex_add_project_rest_fields');
+
+/**
+ * Activation / Deactivation hooks to flush rewrite rules
+ */
+register_activation_hook(__FILE__, function () {
+    amannex_register_projects_cpt();
+    flush_rewrite_rules();
+});
+
+register_deactivation_hook(__FILE__, function () {
+    flush_rewrite_rules();
+});

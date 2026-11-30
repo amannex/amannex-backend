@@ -30,6 +30,7 @@ wp-content/plugins/*
 # Whitelist custom plugins (e.g. prefixed with 'amannex-' or add specific folder names)
 !wp-content/plugins/amannex-*/
 !wp-content/plugins/custom-*/
+!wp-content/plugins/my-projects/
 
 # ==============================================================================
 # Secrets, Environment & Logs

@@ -12,9 +12,6 @@ add_action('after_setup_theme', function () {
     add_theme_support('responsive-embeds');
 });
 
-// Require Custom Post Types
-require_once get_template_directory() . '/inc/cpt-projects.php';
-
 // Expose Featured Image URL in WP REST API Post & Project payloads
 add_action('rest_api_init', function () {
     register_rest_field(['post', 'project'], 'featured_image_url', [
@@ -31,6 +28,8 @@ add_action('rest_api_init', function () {
 
 // Flush rewrite rules on theme activation
 add_action('after_switch_theme', function () {
-    amannex_register_projects_cpt();
+    if (function_exists('amannex_register_projects_cpt')) {
+        amannex_register_projects_cpt();
+    }
     flush_rewrite_rules();
 });
