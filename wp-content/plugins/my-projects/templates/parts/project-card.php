@@ -1,0 +1,86 @@
+<?php
+/**
+ * Template Part: Reusable Project Card
+ *
+ * @package Amannex_Projects
+ */
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+$project_id       = get_the_ID();
+$subtitle         = get_post_meta($project_id, 'project_subtitle', true);
+$client_name      = get_post_meta($project_id, 'client_name', true);
+$status           = get_post_meta($project_id, 'project_status', true) ?: 'completed';
+$project_url      = get_post_meta($project_id, 'project_url', true);
+$categories       = get_the_terms($project_id, 'project_category');
+$technologies     = get_the_terms($project_id, 'project_tech');
+$featured_project = get_post_meta($project_id, 'featured_project', true);
+
+$cat_slugs = (!empty($categories) && !is_wp_error($categories)) ? wp_list_pluck($categories, 'slug') : [];
+$cat_attr  = implode(' ', $cat_slugs);
+?>
+
+<article id="project-<?php echo esc_attr($project_id); ?>" <?php post_class('amx-card'); ?> data-categories="<?php echo esc_attr($cat_attr); ?>">
+    <div class="amx-card__media">
+        <a href="<?php the_permalink(); ?>" class="amx-card__image-link" aria-label="<?php the_title_attribute(); ?>">
+            <?php if (has_post_thumbnail()) : ?>
+                <?php the_post_thumbnail('large', ['class' => 'amx-card__image', 'loading' => 'lazy']); ?>
+            <?php else : ?>
+                <div class="amx-card__placeholder">
+                    <span><?php the_title(); ?></span>
+                </div>
+            <?php endif; ?>
+        </a>
+
+        <div class="amx-card__badges">
+            <?php if ($featured_project === '1' || $featured_project === true) : ?>
+                <span class="amx-badge amx-badge--featured"><?php _e('Featured', 'my-projects'); ?></span>
+            <?php endif; ?>
+            <span class="amx-badge amx-badge--status amx-status-<?php echo esc_attr($status); ?>">
+                <?php echo esc_html(ucwords(str_replace('_', ' ', $status))); ?>
+            </span>
+        </div>
+    </div>
+
+    <div class="amx-card__content">
+        <?php if (!empty($categories) && !is_wp_error($categories)) : ?>
+            <div class="amx-card__categories">
+                <?php foreach (array_slice($categories, 0, 2) as $category) : ?>
+                    <span class="amx-category-pill"><?php echo esc_html($category->name); ?></span>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+
+        <h3 class="amx-card__title">
+            <a href="<?php the_permalink(); ?>"><?php the_title(); ?></a>
+        </h3>
+
+        <?php if (!empty($subtitle)) : ?>
+            <p class="amx-card__subtitle"><?php echo esc_html($subtitle); ?></p>
+        <?php elseif (has_excerpt()) : ?>
+            <p class="amx-card__subtitle"><?php echo esc_html(get_the_excerpt()); ?></p>
+        <?php endif; ?>
+
+        <?php if (!empty($technologies) && !is_wp_error($technologies)) : ?>
+            <div class="amx-card__tags">
+                <?php foreach (array_slice($technologies, 0, 4) as $tech) : ?>
+                    <span class="amx-tech-tag"><?php echo esc_html($tech->name); ?></span>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+
+        <div class="amx-card__footer">
+            <a href="<?php the_permalink(); ?>" class="amx-btn amx-btn--primary">
+                <?php _e('View Case Study', 'my-projects'); ?> &rarr;
+            </a>
+
+            <?php if (!empty($project_url)) : ?>
+                <a href="<?php echo esc_url($project_url); ?>" target="_blank" rel="noopener noreferrer" class="amx-btn amx-btn--outline" title="<?php esc_attr_e('Visit Live Site', 'my-projects'); ?>">
+                    <span class="dashicons dashicons-external"></span>
+                </a>
+            <?php endif; ?>
+        </div>
+    </div>
+</article>
