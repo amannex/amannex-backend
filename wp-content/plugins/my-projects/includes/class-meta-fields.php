@@ -52,6 +52,16 @@ class Amannex_Projects_Meta_Fields {
                 'description'       => 'Role or title on the project',
                 'sanitize_callback' => 'sanitize_text_field',
             ],
+            'project_industry' => [
+                'type'              => 'string',
+                'description'       => 'Client industry or domain (e.g. Hospitality, FinTech, SaaS)',
+                'sanitize_callback' => 'sanitize_text_field',
+            ],
+            'project_services' => [
+                'type'              => 'string',
+                'description'       => 'Comma-separated services delivered (e.g. UI/UX Design, Full-Stack Development)',
+                'sanitize_callback' => 'sanitize_text_field',
+            ],
             'project_year' => [
                 'type'              => 'string',
                 'description'       => 'Timeline, year, or duration (e.g. 2024 - 2025)',
@@ -77,9 +87,29 @@ class Amannex_Projects_Meta_Fields {
                 'description'       => 'Whether to highlight this project on portfolio homepages',
                 'sanitize_callback' => 'rest_sanitize_boolean',
             ],
+            'project_context' => [
+                'type'              => 'string',
+                'description'       => 'Background context and project framing for the case study',
+                'sanitize_callback' => 'wp_kses_post',
+            ],
             'project_challenge' => [
                 'type'              => 'string',
                 'description'       => 'The challenge or problem statement for the case study',
+                'sanitize_callback' => 'wp_kses_post',
+            ],
+            'project_discovery' => [
+                'type'              => 'string',
+                'description'       => 'Research, user discovery, and technical audit findings',
+                'sanitize_callback' => 'wp_kses_post',
+            ],
+            'project_strategy' => [
+                'type'              => 'string',
+                'description'       => 'Product strategy and architectural approach',
+                'sanitize_callback' => 'wp_kses_post',
+            ],
+            'project_making_of' => [
+                'type'              => 'string',
+                'description'       => 'Design and engineering process narrative',
                 'sanitize_callback' => 'wp_kses_post',
             ],
             'project_solution' => [
@@ -87,10 +117,40 @@ class Amannex_Projects_Meta_Fields {
                 'description'       => 'The solution implemented for the case study',
                 'sanitize_callback' => 'wp_kses_post',
             ],
+            'project_reveal' => [
+                'type'              => 'string',
+                'description'       => 'Editorial intro for the visual reveal and screenshot gallery',
+                'sanitize_callback' => 'wp_kses_post',
+            ],
             'project_results' => [
                 'type'              => 'string',
                 'description'       => 'Measurable outcomes, impact, or key achievements',
                 'sanitize_callback' => 'wp_kses_post',
+            ],
+            'project_reflection' => [
+                'type'              => 'string',
+                'description'       => 'Closing reflections and key learnings from the project',
+                'sanitize_callback' => 'wp_kses_post',
+            ],
+            'project_before_image_id' => [
+                'type'              => 'integer',
+                'description'       => 'Attachment ID for the Before comparison image',
+                'sanitize_callback' => 'absint',
+            ],
+            'project_after_image_id' => [
+                'type'              => 'integer',
+                'description'       => 'Attachment ID for the After comparison image',
+                'sanitize_callback' => 'absint',
+            ],
+            'project_before_after_label' => [
+                'type'              => 'string',
+                'description'       => 'Optional eyebrow label above the Before/After comparison slider',
+                'sanitize_callback' => 'sanitize_text_field',
+            ],
+            'project_before_after_caption' => [
+                'type'              => 'string',
+                'description'       => 'Optional caption below the Before/After comparison slider',
+                'sanitize_callback' => 'sanitize_text_field',
             ],
             'project_gallery' => [
                 'type'              => 'string',
@@ -143,8 +203,17 @@ class Amannex_Projects_Meta_Fields {
 
         add_meta_box(
             'amannex_project_case_study',
-            __('Case Study (Challenge, Solution & Results)', 'my-projects'),
+            __('Case Study Documentary Chapters', 'my-projects'),
             [__CLASS__, 'render_case_study_meta_box'],
+            'project',
+            'normal',
+            'default'
+        );
+
+        add_meta_box(
+            'amannex_project_before_after',
+            __('Before & After Visual Comparison', 'my-projects'),
+            [__CLASS__, 'render_before_after_meta_box'],
             'project',
             'normal',
             'default'
@@ -178,6 +247,8 @@ class Amannex_Projects_Meta_Fields {
         $subtitle         = get_post_meta($post->ID, 'project_subtitle', true);
         $client_name      = get_post_meta($post->ID, 'client_name', true);
         $project_role     = get_post_meta($post->ID, 'project_role', true);
+        $project_industry = get_post_meta($post->ID, 'project_industry', true);
+        $project_services = get_post_meta($post->ID, 'project_services', true);
         $project_year     = get_post_meta($post->ID, 'project_year', true);
         $project_status   = get_post_meta($post->ID, 'project_status', true) ?: 'completed';
         $project_url      = get_post_meta($post->ID, 'project_url', true);
@@ -258,6 +329,18 @@ class Amannex_Projects_Meta_Fields {
             </div>
 
             <div class="amx-field">
+                <label for="project_industry"><?php _e('Industry / Sector', 'my-projects'); ?></label>
+                <input type="text" id="project_industry" name="project_industry" value="<?php echo esc_attr($project_industry); ?>" placeholder="e.g. Hospitality & Travel, FinTech, Real Estate" />
+                <span class="description"><?php _e('Shown as Industry in the case study metadata strip (falls back to Categories if empty).', 'my-projects'); ?></span>
+            </div>
+
+            <div class="amx-field">
+                <label for="project_services"><?php _e('Services Delivered', 'my-projects'); ?></label>
+                <input type="text" id="project_services" name="project_services" value="<?php echo esc_attr($project_services); ?>" placeholder="e.g. UI/UX Design, Full-Stack Development, SEO" />
+                <span class="description"><?php _e('Comma-separated services list (falls back to Role if empty).', 'my-projects'); ?></span>
+            </div>
+
+            <div class="amx-field">
                 <label for="project_year"><?php _e('Timeline / Duration', 'my-projects'); ?></label>
                 <input type="text" id="project_year" name="project_year" value="<?php echo esc_attr($project_year); ?>" placeholder="e.g. 2024 - 2025 or 3 Months" />
                 <span class="description"><?php _e('Project completion date or delivery duration.', 'my-projects'); ?></span>
@@ -295,32 +378,176 @@ class Amannex_Projects_Meta_Fields {
     }
 
     /**
-     * Render Case Study Meta Box
+     * Render Case Study Meta Box (Documentary Chapters)
      */
     public static function render_case_study_meta_box($post) {
-        $challenge = get_post_meta($post->ID, 'project_challenge', true);
-        $solution  = get_post_meta($post->ID, 'project_solution', true);
-        $results   = get_post_meta($post->ID, 'project_results', true);
+        $chapters = [
+            'project_context' => [
+                'label'       => __('01. The Context (Background & Framing)', 'my-projects'),
+                'placeholder' => __('Introduce the client, market backdrop, and initial project goals...', 'my-projects'),
+                'description' => __('Optional editorial opening chapter. Falls back to the main editor content if left empty.', 'my-projects'),
+                'rows'        => 3,
+            ],
+            'project_challenge' => [
+                'label'       => __('02. The Challenge (Problem Statement)', 'my-projects'),
+                'placeholder' => __('Describe the core bottleneck, requirements, or problem the client/project faced...', 'my-projects'),
+                'description' => __('What problem did this project set out to solve? (Hidden if left empty).', 'my-projects'),
+                'rows'        => 4,
+            ],
+            'project_discovery' => [
+                'label'       => __('03. The Discovery (Research & Audit)', 'my-projects'),
+                'placeholder' => __('Summarize user research, technical audits, or key insights uncovered...', 'my-projects'),
+                'description' => __('Optional discovery findings chapter. (Hidden if left empty).', 'my-projects'),
+                'rows'        => 3,
+            ],
+            'project_strategy' => [
+                'label'       => __('04. The Strategy (Product & Technical Direction)', 'my-projects'),
+                'placeholder' => __('Outline the strategic roadmap, UX direction, and architecture decisions...', 'my-projects'),
+                'description' => __('Optional strategy chapter. (Hidden if left empty).', 'my-projects'),
+                'rows'        => 3,
+            ],
+            'project_making_of' => [
+                'label'       => __('05. The Making Of (Design & Engineering Process)', 'my-projects'),
+                'placeholder' => __('Walk through iterations, system design, and engineering craft...', 'my-projects'),
+                'description' => __('Optional process chapter shown with Solution and Before/After slider. (Hidden if left empty).', 'my-projects'),
+                'rows'        => 4,
+            ],
+            'project_solution' => [
+                'label'       => __('06. The Solution (Architecture & Execution)', 'my-projects'),
+                'placeholder' => __('Explain what was engineered, designed, or deployed to overcome the challenge...', 'my-projects'),
+                'description' => __('Core implementation details. Used as Making Of fallback if Making Of is empty.', 'my-projects'),
+                'rows'        => 4,
+            ],
+            'project_reveal' => [
+                'label'       => __('07. The Reveal (Visual Showcase Intro)', 'my-projects'),
+                'placeholder' => __('Short narrative introducing the final UI screenshots and visual gallery...', 'my-projects'),
+                'description' => __('Optional editorial intro displayed above the screenshot gallery. (Hidden if left empty).', 'my-projects'),
+                'rows'        => 3,
+            ],
+            'project_results' => [
+                'label'       => __('08. The Impact (Measurable Results)', 'my-projects'),
+                'placeholder' => __('e.g. 99.9% uptime, 40% reduction in latency, 2.5x increase in user engagement...', 'my-projects'),
+                'description' => __('Quantifiable outcomes or metrics resulting from this build. (Hidden if left empty).', 'my-projects'),
+                'rows'        => 3,
+            ],
+            'project_reflection' => [
+                'label'       => __('09. The Reflection (Key Learnings & Next Steps)', 'my-projects'),
+                'placeholder' => __('Share lessons learned, trade-offs made, and future evolution...', 'my-projects'),
+                'description' => __('Optional closing reflection chapter. (Hidden if left empty).', 'my-projects'),
+                'rows'        => 3,
+            ],
+        ];
         ?>
         <div class="amx-meta-grid">
-            <div class="amx-field full-width">
-                <label for="project_challenge"><?php _e('1. The Challenge (Problem Statement)', 'my-projects'); ?></label>
-                <textarea id="project_challenge" name="project_challenge" rows="4" placeholder="<?php esc_attr_e('Describe the core bottleneck, requirements, or problem the client/project faced...', 'my-projects'); ?>"><?php echo esc_textarea($challenge); ?></textarea>
-                <span class="description"><?php _e('What problem did this project set out to solve? (Hidden if left empty).', 'my-projects'); ?></span>
-            </div>
-
-            <div class="amx-field full-width">
-                <label for="project_solution"><?php _e('2. The Solution (Architecture & Execution)', 'my-projects'); ?></label>
-                <textarea id="project_solution" name="project_solution" rows="4" placeholder="<?php esc_attr_e('Explain what was engineered, designed, or deployed to overcome the challenge...', 'my-projects'); ?>"><?php echo esc_textarea($solution); ?></textarea>
-                <span class="description"><?php _e('What technologies, architecture, and features were implemented? (Hidden if left empty).', 'my-projects'); ?></span>
-            </div>
-
-            <div class="amx-field full-width">
-                <label for="project_results"><?php _e('3. Measurable Results & Impact', 'my-projects'); ?></label>
-                <textarea id="project_results" name="project_results" rows="3" placeholder="<?php esc_attr_e('e.g. 99.9% uptime, 40% reduction in latency, 2.5x increase in user engagement...', 'my-projects'); ?>"><?php echo esc_textarea($results); ?></textarea>
-                <span class="description"><?php _e('Quantifiable outcomes or metrics resulting from this build. (Hidden if left empty).', 'my-projects'); ?></span>
-            </div>
+            <?php foreach ($chapters as $field_key => $meta) :
+                $val = get_post_meta($post->ID, $field_key, true);
+            ?>
+                <div class="amx-field full-width">
+                    <label for="<?php echo esc_attr($field_key); ?>"><?php echo esc_html($meta['label']); ?></label>
+                    <textarea id="<?php echo esc_attr($field_key); ?>" name="<?php echo esc_attr($field_key); ?>" rows="<?php echo esc_attr($meta['rows']); ?>" placeholder="<?php echo esc_attr($meta['placeholder']); ?>"><?php echo esc_textarea($val); ?></textarea>
+                    <span class="description"><?php echo esc_html($meta['description']); ?></span>
+                </div>
+            <?php endforeach; ?>
         </div>
+        <?php
+    }
+
+    /**
+     * Render Before & After Comparison Meta Box
+     */
+    public static function render_before_after_meta_box($post) {
+        $before_id = intval(get_post_meta($post->ID, 'project_before_image_id', true));
+        $after_id  = intval(get_post_meta($post->ID, 'project_after_image_id', true));
+        $label     = get_post_meta($post->ID, 'project_before_after_label', true);
+        $caption   = get_post_meta($post->ID, 'project_before_after_caption', true);
+
+        $slots = [
+            'before' => [
+                'input_id' => 'project_before_image_id',
+                'img_id'   => $before_id,
+                'title'    => __('Before Image (Old / Legacy)', 'my-projects'),
+            ],
+            'after' => [
+                'input_id' => 'project_after_image_id',
+                'img_id'   => $after_id,
+                'title'    => __('After Image (Redesign / Final)', 'my-projects'),
+            ],
+        ];
+        ?>
+        <div class="amx-meta-grid">
+            <div class="amx-field">
+                <label for="project_before_after_label"><?php _e('Comparison Eyebrow Label', 'my-projects'); ?></label>
+                <input type="text" id="project_before_after_label" name="project_before_after_label" value="<?php echo esc_attr($label); ?>" placeholder="e.g. Booking Flow Redesign" />
+                <span class="description"><?php _e('Optional label displayed above the interactive comparison slider.', 'my-projects'); ?></span>
+            </div>
+
+            <div class="amx-field">
+                <label for="project_before_after_caption"><?php _e('Comparison Caption', 'my-projects'); ?></label>
+                <input type="text" id="project_before_after_caption" name="project_before_after_caption" value="<?php echo esc_attr($caption); ?>" placeholder="e.g. Drag the handle to compare legacy checkout vs. redesigned flow." />
+                <span class="description"><?php _e('Optional caption shown below the slider.', 'my-projects'); ?></span>
+            </div>
+
+            <?php foreach ($slots as $slot_key => $slot) :
+                $thumb_url = $slot['img_id'] ? wp_get_attachment_image_url($slot['img_id'], 'medium') : '';
+            ?>
+                <div class="amx-field amx-single-media-field" data-slot="<?php echo esc_attr($slot_key); ?>">
+                    <label><?php echo esc_html($slot['title']); ?></label>
+                    <input type="hidden" id="<?php echo esc_attr($slot['input_id']); ?>" name="<?php echo esc_attr($slot['input_id']); ?>" value="<?php echo esc_attr($slot['img_id'] ?: ''); ?>" class="amx-single-media-input" />
+                    <div class="amx-single-media-preview" style="margin-bottom: 10px; min-height: 110px; border: 2px dashed #c3c4c7; border-radius: 6px; background: #f6f7f7; display: flex; align-items: center; justify-content: center; overflow: hidden;">
+                        <?php if ($thumb_url) : ?>
+                            <img src="<?php echo esc_url($thumb_url); ?>" alt="" style="max-width: 100%; max-height: 150px; object-fit: cover; display: block;" />
+                        <?php else : ?>
+                            <span class="amx-single-media-empty" style="color: #646970; font-size: 12px;"><?php _e('No image selected', 'my-projects'); ?></span>
+                        <?php endif; ?>
+                    </div>
+                    <div style="display: flex; gap: 8px;">
+                        <button type="button" class="button button-secondary amx-select-single-media"><?php _e('Select Image', 'my-projects'); ?></button>
+                        <button type="button" class="button amx-clear-single-media" style="<?php echo $thumb_url ? '' : 'display:none;'; ?>"><?php _e('Remove', 'my-projects'); ?></button>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+
+        <script>
+        jQuery(document).ready(function($) {
+            $('.amx-single-media-field').each(function() {
+                var $wrapper = $(this);
+                var $input   = $wrapper.find('.amx-single-media-input');
+                var $preview = $wrapper.find('.amx-single-media-preview');
+                var $clear   = $wrapper.find('.amx-clear-single-media');
+                var singleFrame;
+
+                $wrapper.find('.amx-select-single-media').on('click', function(e) {
+                    e.preventDefault();
+                    if (singleFrame) {
+                        singleFrame.open();
+                        return;
+                    }
+                    singleFrame = wp.media({
+                        title: '<?php echo esc_js(__('Select Comparison Image', 'my-projects')); ?>',
+                        button: { text: '<?php echo esc_js(__('Use This Image', 'my-projects')); ?>' },
+                        multiple: false,
+                        library: { type: 'image' }
+                    });
+                    singleFrame.on('select', function() {
+                        var att = singleFrame.state().get('selection').first().toJSON();
+                        var url = (att.sizes && att.sizes.medium) ? att.sizes.medium.url : att.url;
+                        $input.val(att.id);
+                        $preview.html('<img src="' + url + '" alt="" style="max-width:100%;max-height:150px;object-fit:cover;display:block;" />');
+                        $clear.show();
+                    });
+                    singleFrame.open();
+                });
+
+                $clear.on('click', function(e) {
+                    e.preventDefault();
+                    $input.val('');
+                    $preview.html('<span class="amx-single-media-empty" style="color:#646970;font-size:12px;"><?php echo esc_js(__('No image selected', 'my-projects')); ?></span>');
+                    $clear.hide();
+                });
+            });
+        });
+        </script>
         <?php
     }
 
@@ -533,10 +760,33 @@ class Amannex_Projects_Meta_Fields {
         }
 
         // Single-line text fields
-        $text_fields = ['project_subtitle', 'client_name', 'project_role', 'project_year'];
+        $text_fields = [
+            'project_subtitle',
+            'client_name',
+            'project_role',
+            'project_industry',
+            'project_services',
+            'project_year',
+            'project_before_after_label',
+            'project_before_after_caption',
+            'project_gallery',
+            'project_testimonial_author',
+            'project_testimonial_role',
+        ];
         foreach ($text_fields as $field) {
             if (isset($_POST[$field])) {
                 update_post_meta($post_id, $field, sanitize_text_field($_POST[$field]));
+            } else {
+                delete_post_meta($post_id, $field);
+            }
+        }
+
+        // Integer attachment ID fields (Before/After comparison)
+        $int_fields = ['project_before_image_id', 'project_after_image_id'];
+        foreach ($int_fields as $field) {
+            $val = isset($_POST[$field]) ? absint($_POST[$field]) : 0;
+            if ($val > 0) {
+                update_post_meta($post_id, $field, $val);
             } else {
                 delete_post_meta($post_id, $field);
             }
@@ -563,40 +813,25 @@ class Amannex_Projects_Meta_Fields {
         $featured = !empty($_POST['featured_project']) ? '1' : '0';
         update_post_meta($post_id, 'featured_project', $featured);
 
-        // Case study text areas (rich HTML allowed via wp_kses_post)
-        $case_study_fields = ['project_challenge', 'project_solution', 'project_results'];
-        foreach ($case_study_fields as $field) {
+        // Rich HTML text areas (Case Study chapters + Testimonial quote)
+        $rich_fields = [
+            'project_context',
+            'project_challenge',
+            'project_discovery',
+            'project_strategy',
+            'project_making_of',
+            'project_solution',
+            'project_reveal',
+            'project_results',
+            'project_reflection',
+            'project_testimonial_quote',
+        ];
+        foreach ($rich_fields as $field) {
             if (isset($_POST[$field])) {
                 update_post_meta($post_id, $field, wp_kses_post($_POST[$field]));
             } else {
                 delete_post_meta($post_id, $field);
             }
-        }
-
-        // Gallery attachment IDs
-        if (isset($_POST['project_gallery'])) {
-            update_post_meta($post_id, 'project_gallery', sanitize_text_field($_POST['project_gallery']));
-        } else {
-            delete_post_meta($post_id, 'project_gallery');
-        }
-
-        // Testimonial fields
-        if (isset($_POST['project_testimonial_quote'])) {
-            update_post_meta($post_id, 'project_testimonial_quote', wp_kses_post($_POST['project_testimonial_quote']));
-        } else {
-            delete_post_meta($post_id, 'project_testimonial_quote');
-        }
-
-        if (isset($_POST['project_testimonial_author'])) {
-            update_post_meta($post_id, 'project_testimonial_author', sanitize_text_field($_POST['project_testimonial_author']));
-        } else {
-            delete_post_meta($post_id, 'project_testimonial_author');
-        }
-
-        if (isset($_POST['project_testimonial_role'])) {
-            update_post_meta($post_id, 'project_testimonial_role', sanitize_text_field($_POST['project_testimonial_role']));
-        } else {
-            delete_post_meta($post_id, 'project_testimonial_role');
         }
     }
 }

@@ -21,6 +21,22 @@ class Amannex_Projects_REST_API {
         add_action('rest_api_init', [__CLASS__, 'register_rest_fields']);
         add_filter('rest_project_query', [__CLASS__, 'filter_rest_query'], 10, 2);
         add_action('rest_api_init', [__CLASS__, 'handle_cors'], 15);
+        add_filter('rest_url', [__CLASS__, 'fix_headless_rest_url'], 10, 1);
+    }
+
+    /**
+     * Ensure REST API URLs always resolve to WordPress's site_url() in headless setups
+     * where home_url() points to a separate frontend domain.
+     */
+    public static function fix_headless_rest_url($url) {
+        $site_url = untrailingslashit(site_url());
+        $home_url = untrailingslashit(home_url());
+
+        if ($site_url !== $home_url && strpos($url, $home_url) === 0) {
+            return $site_url . substr($url, strlen($home_url));
+        }
+
+        return $url;
     }
 
     /**
@@ -226,25 +242,171 @@ class Amannex_Projects_REST_API {
     }
 
     /**
+     * Format an attachment ID into responsive ProjectImage structure
+     */
+    private static function format_image_data($img_id, $fallback_alt = '') {
+        $img_id = intval($img_id);
+        if (!$img_id) {
+            return null;
+        }
+
+        $src = wp_get_attachment_image_src($img_id, 'full');
+        if (!$src) {
+            return null;
+        }
+
+        return [
+            'id'        => $img_id,
+            'thumbnail' => wp_get_attachment_image_url($img_id, 'thumbnail') ?: $src[0],
+            'medium'    => wp_get_attachment_image_url($img_id, 'medium') ?: $src[0],
+            'large'     => wp_get_attachment_image_url($img_id, 'large') ?: $src[0],
+            'full'      => $src[0],
+            'width'     => $src[1],
+            'height'    => $src[2],
+            'alt'       => get_post_meta($img_id, '_wp_attachment_image_alt', true) ?: $fallback_alt,
+        ];
+    }
+
+    /**
+     * Parse comma-separated services into a clean string array
+     */
+    private static function get_services_list($id) {
+        $raw = get_post_meta($id, 'project_services', true);
+        if (empty($raw)) {
+            return [];
+        }
+        return array_values(array_filter(array_map('trim', explode(',', $raw))));
+    }
+
+    /**
+     * Build full documentary case study chapters
+     */
+    private static function get_case_study_data($id) {
+        return [
+            'context'    => get_post_meta($id, 'project_context', true) ?: '',
+            'challenge'  => get_post_meta($id, 'project_challenge', true) ?: '',
+            'discovery'  => get_post_meta($id, 'project_discovery', true) ?: '',
+            'strategy'   => get_post_meta($id, 'project_strategy', true) ?: '',
+            'making_of'  => get_post_meta($id, 'project_making_of', true) ?: '',
+            'solution'   => get_post_meta($id, 'project_solution', true) ?: '',
+            'reveal'     => get_post_meta($id, 'project_reveal', true) ?: '',
+            'results'    => get_post_meta($id, 'project_results', true) ?: '',
+            'reflection' => get_post_meta($id, 'project_reflection', true) ?: '',
+        ];
+    }
+
+    /**
+     * Build Before/After comparison object or null if incomplete
+     */
+    private static function get_before_after_data($id) {
+        $before_id = intval(get_post_meta($id, 'project_before_image_id', true));
+        $after_id  = intval(get_post_meta($id, 'project_after_image_id', true));
+
+        if (!$before_id || !$after_id) {
+            return null;
+        }
+
+        $title  = get_the_title($id);
+        $before = self::format_image_data($before_id, $title . ' before');
+        $after  = self::format_image_data($after_id, $title . ' after');
+
+        if (!$before || !$after) {
+            return null;
+        }
+
+        $data = [
+            'before' => $before,
+            'after'  => $after,
+        ];
+
+        $label   = get_post_meta($id, 'project_before_after_label', true);
+        $caption = get_post_meta($id, 'project_before_after_caption', true);
+
+        if (!empty($label)) {
+            $data['label'] = $label;
+        }
+        if (!empty($caption)) {
+            $data['caption'] = $caption;
+        }
+
+        return $data;
+    }
+
+    /**
+     * Build gallery array from attachment IDs
+     */
+    private static function get_gallery_data($id) {
+        $raw_gallery = get_post_meta($id, 'project_gallery', true);
+        if (empty($raw_gallery)) {
+            return [];
+        }
+
+        $ids     = array_filter(array_map('intval', explode(',', $raw_gallery)));
+        $gallery = [];
+        foreach ($ids as $img_id) {
+            $img = self::format_image_data($img_id);
+            if ($img) {
+                $gallery[] = $img;
+            }
+        }
+        return $gallery;
+    }
+
+    /**
+     * Build testimonial object or null
+     */
+    private static function get_testimonial_data($id) {
+        $quote = get_post_meta($id, 'project_testimonial_quote', true);
+        if (empty($quote)) {
+            return null;
+        }
+        return [
+            'quote'  => $quote,
+            'author' => get_post_meta($id, 'project_testimonial_author', true) ?: '',
+            'role'   => get_post_meta($id, 'project_testimonial_role', true) ?: '',
+        ];
+    }
+
+    /**
+     * Build related projects summary with category badge
+     */
+    private static function get_related_projects_data($id, $limit = 3) {
+        if (!function_exists('amannex_get_related_projects')) {
+            return [];
+        }
+
+        $query   = amannex_get_related_projects($id, $limit);
+        $related = [];
+
+        if ($query->have_posts()) {
+            while ($query->have_posts()) {
+                $query->the_post();
+                $r_id  = get_the_ID();
+                $terms = get_the_terms($r_id, 'project_category');
+                $cat   = (!empty($terms) && !is_wp_error($terms)) ? $terms[0]->name : '';
+
+                $related[] = [
+                    'id'             => $r_id,
+                    'title'          => get_the_title($r_id),
+                    'slug'           => get_post_field('post_name', $r_id),
+                    'link'           => get_permalink($r_id),
+                    'subtitle'       => get_post_meta($r_id, 'project_subtitle', true) ?: '',
+                    'category'       => $cat,
+                    'featured_image' => get_the_post_thumbnail_url($r_id, 'medium') ?: null,
+                ];
+            }
+            wp_reset_postdata();
+        }
+
+        return $related;
+    }
+
+    /**
      * Format a single project post for clean headless consumption
      */
     public static function format_headless_project($id, $full_details = true) {
-        $thumb_id = get_post_thumbnail_id($id);
-        $featured_img = null;
-
-        if ($thumb_id) {
-            $src = wp_get_attachment_image_src($thumb_id, 'full');
-            $featured_img = [
-                'id'        => (int) $thumb_id,
-                'thumbnail' => get_the_post_thumbnail_url($id, 'thumbnail'),
-                'medium'    => get_the_post_thumbnail_url($id, 'medium'),
-                'large'     => get_the_post_thumbnail_url($id, 'large'),
-                'full'      => $src ? $src[0] : '',
-                'width'     => $src ? $src[1] : null,
-                'height'    => $src ? $src[2] : null,
-                'alt'       => get_post_meta($thumb_id, '_wp_attachment_image_alt', true) ?: get_the_title($id),
-            ];
-        }
+        $thumb_id     = get_post_thumbnail_id($id);
+        $featured_img = self::format_image_data($thumb_id, get_the_title($id));
 
         $get_term_data = function ($taxonomy) use ($id) {
             $terms = get_the_terms($id, $taxonomy);
@@ -268,6 +430,8 @@ class Amannex_Projects_REST_API {
             'excerpt'        => get_the_excerpt($id),
             'client'         => get_post_meta($id, 'client_name', true) ?: '',
             'role'           => get_post_meta($id, 'project_role', true) ?: '',
+            'industry'       => get_post_meta($id, 'project_industry', true) ?: '',
+            'services'       => self::get_services_list($id),
             'year'           => get_post_meta($id, 'project_year', true) ?: '',
             'status'         => get_post_meta($id, 'project_status', true) ?: 'completed',
             'featured'       => (bool) get_post_meta($id, 'featured_project', true),
@@ -284,65 +448,12 @@ class Amannex_Projects_REST_API {
 
         if ($full_details) {
             $post = get_post($id);
-            $project['content'] = apply_filters('the_content', $post->post_content);
-
-            $project['case_study'] = [
-                'challenge' => get_post_meta($id, 'project_challenge', true) ?: '',
-                'solution'  => get_post_meta($id, 'project_solution', true) ?: '',
-                'results'   => get_post_meta($id, 'project_results', true) ?: '',
-            ];
-
-            // Gallery
-            $raw_gallery = get_post_meta($id, 'project_gallery', true);
-            $gallery = [];
-            if (!empty($raw_gallery)) {
-                $ids = array_filter(array_map('intval', explode(',', $raw_gallery)));
-                foreach ($ids as $img_id) {
-                    $src = wp_get_attachment_image_src($img_id, 'full');
-                    if ($src) {
-                        $gallery[] = [
-                            'id'        => $img_id,
-                            'thumbnail' => wp_get_attachment_image_url($img_id, 'thumbnail'),
-                            'medium'    => wp_get_attachment_image_url($img_id, 'medium'),
-                            'large'     => wp_get_attachment_image_url($img_id, 'large'),
-                            'full'      => $src[0],
-                            'width'     => $src[1],
-                            'height'    => $src[2],
-                            'alt'       => get_post_meta($img_id, '_wp_attachment_image_alt', true) ?: '',
-                        ];
-                    }
-                }
-            }
-            $project['gallery'] = $gallery;
-
-            // Testimonial
-            $quote = get_post_meta($id, 'project_testimonial_quote', true);
-            $project['testimonial'] = $quote ? [
-                'quote'  => $quote,
-                'author' => get_post_meta($id, 'project_testimonial_author', true) ?: '',
-                'role'   => get_post_meta($id, 'project_testimonial_role', true) ?: '',
-            ] : null;
-
-            // Related projects
-            if (function_exists('amannex_get_related_projects')) {
-                $rel_query = amannex_get_related_projects($id, 3);
-                $related = [];
-                if ($rel_query->have_posts()) {
-                    while ($rel_query->have_posts()) {
-                        $rel_query->the_post();
-                        $r_id = get_the_ID();
-                        $related[] = [
-                            'id'             => $r_id,
-                            'title'          => get_the_title($r_id),
-                            'slug'           => get_post_field('post_name', $r_id),
-                            'subtitle'       => get_post_meta($r_id, 'project_subtitle', true) ?: '',
-                            'featured_image' => get_the_post_thumbnail_url($r_id, 'medium'),
-                        ];
-                    }
-                    wp_reset_postdata();
-                }
-                $project['related_projects'] = $related;
-            }
+            $project['content']          = apply_filters('the_content', $post->post_content);
+            $project['case_study']       = self::get_case_study_data($id);
+            $project['before_after']     = self::get_before_after_data($id);
+            $project['gallery']          = self::get_gallery_data($id);
+            $project['testimonial']      = self::get_testimonial_data($id);
+            $project['related_projects'] = self::get_related_projects_data($id, 3);
         }
 
         return $project;
@@ -398,18 +509,7 @@ class Amannex_Projects_REST_API {
         register_rest_field('project', 'featured_media_data', [
             'get_callback' => function ($post_arr) {
                 $thumb_id = get_post_thumbnail_id($post_arr['id']);
-                if (!$thumb_id) {
-                    return null;
-                }
-
-                return [
-                    'id'        => (int) $thumb_id,
-                    'thumbnail' => get_the_post_thumbnail_url($post_arr['id'], 'thumbnail'),
-                    'medium'    => get_the_post_thumbnail_url($post_arr['id'], 'medium'),
-                    'large'     => get_the_post_thumbnail_url($post_arr['id'], 'large'),
-                    'full'      => get_the_post_thumbnail_url($post_arr['id'], 'full'),
-                    'alt'       => get_post_meta($thumb_id, '_wp_attachment_image_alt', true) ?: get_the_title($post_arr['id']),
-                ];
+                return self::format_image_data($thumb_id, get_the_title($post_arr['id']));
             },
             'schema' => [
                 'description' => 'Full URLs for various responsive image sizes of the cover image.',
@@ -421,19 +521,18 @@ class Amannex_Projects_REST_API {
         register_rest_field('project', 'case_study', [
             'get_callback' => function ($post_arr) {
                 $id = $post_arr['id'];
-                return [
-                    'subtitle'  => get_post_meta($id, 'project_subtitle', true) ?: '',
-                    'client'    => get_post_meta($id, 'client_name', true) ?: '',
-                    'role'      => get_post_meta($id, 'project_role', true) ?: '',
-                    'year'      => get_post_meta($id, 'project_year', true) ?: '',
-                    'status'    => get_post_meta($id, 'project_status', true) ?: 'completed',
-                    'url'       => get_post_meta($id, 'project_url', true) ?: '',
-                    'github'    => get_post_meta($id, 'github_url', true) ?: '',
-                    'featured'  => (bool) get_post_meta($id, 'featured_project', true),
-                    'challenge' => get_post_meta($id, 'project_challenge', true) ?: '',
-                    'solution'  => get_post_meta($id, 'project_solution', true) ?: '',
-                    'results'   => get_post_meta($id, 'project_results', true) ?: '',
-                ];
+                return array_merge([
+                    'subtitle' => get_post_meta($id, 'project_subtitle', true) ?: '',
+                    'client'   => get_post_meta($id, 'client_name', true) ?: '',
+                    'role'     => get_post_meta($id, 'project_role', true) ?: '',
+                    'industry' => get_post_meta($id, 'project_industry', true) ?: '',
+                    'services' => self::get_services_list($id),
+                    'year'     => get_post_meta($id, 'project_year', true) ?: '',
+                    'status'   => get_post_meta($id, 'project_status', true) ?: 'completed',
+                    'url'      => get_post_meta($id, 'project_url', true) ?: '',
+                    'github'   => get_post_meta($id, 'github_url', true) ?: '',
+                    'featured' => (bool) get_post_meta($id, 'featured_project', true),
+                ], self::get_case_study_data($id));
             },
             'schema' => [
                 'description' => 'Clean structured case-study and project metadata.',
@@ -441,31 +540,21 @@ class Amannex_Projects_REST_API {
             ],
         ]);
 
-        // 5. Screenshot & Media Gallery
+        // 5. Before & After Comparison
+        register_rest_field('project', 'before_after', [
+            'get_callback' => function ($post_arr) {
+                return self::get_before_after_data($post_arr['id']);
+            },
+            'schema' => [
+                'description' => 'Before and after visual comparison data.',
+                'type'        => 'object',
+            ],
+        ]);
+
+        // 6. Screenshot & Media Gallery
         register_rest_field('project', 'gallery_images', [
             'get_callback' => function ($post_arr) {
-                $raw_ids = get_post_meta($post_arr['id'], 'project_gallery', true);
-                if (empty($raw_ids)) {
-                    return [];
-                }
-                $ids = array_filter(array_map('intval', explode(',', $raw_ids)));
-                $gallery = [];
-                foreach ($ids as $img_id) {
-                    $src = wp_get_attachment_image_src($img_id, 'full');
-                    if ($src) {
-                        $gallery[] = [
-                            'id'        => $img_id,
-                            'thumbnail' => wp_get_attachment_image_url($img_id, 'thumbnail'),
-                            'medium'    => wp_get_attachment_image_url($img_id, 'medium'),
-                            'large'     => wp_get_attachment_image_url($img_id, 'large'),
-                            'full'      => $src[0],
-                            'width'     => $src[1],
-                            'height'    => $src[2],
-                            'alt'       => get_post_meta($img_id, '_wp_attachment_image_alt', true) ?: '',
-                        ];
-                    }
-                }
-                return $gallery;
+                return self::get_gallery_data($post_arr['id']);
             },
             'schema' => [
                 'description' => 'List of project screenshot and media gallery items.',
@@ -473,19 +562,10 @@ class Amannex_Projects_REST_API {
             ],
         ]);
 
-        // 6. Testimonial
+        // 7. Testimonial
         register_rest_field('project', 'testimonial', [
             'get_callback' => function ($post_arr) {
-                $id    = $post_arr['id'];
-                $quote = get_post_meta($id, 'project_testimonial_quote', true);
-                if (empty($quote)) {
-                    return null;
-                }
-                return [
-                    'quote'  => $quote,
-                    'author' => get_post_meta($id, 'project_testimonial_author', true) ?: '',
-                    'role'   => get_post_meta($id, 'project_testimonial_role', true) ?: '',
-                ];
+                return self::get_testimonial_data($post_arr['id']);
             },
             'schema' => [
                 'description' => 'Client testimonial details for the project.',
@@ -493,30 +573,10 @@ class Amannex_Projects_REST_API {
             ],
         ]);
 
-        // 7. Related Projects
+        // 8. Related Projects
         register_rest_field('project', 'related_projects', [
             'get_callback' => function ($post_arr) {
-                if (!function_exists('amannex_get_related_projects')) {
-                    return [];
-                }
-                $query = amannex_get_related_projects($post_arr['id'], 3);
-                $related = [];
-                if ($query->have_posts()) {
-                    while ($query->have_posts()) {
-                        $query->the_post();
-                        $rel_id = get_the_ID();
-                        $related[] = [
-                            'id'             => $rel_id,
-                            'title'          => get_the_title(),
-                            'slug'           => get_post_field('post_name', $rel_id),
-                            'link'           => get_permalink($rel_id),
-                            'subtitle'       => get_post_meta($rel_id, 'project_subtitle', true) ?: '',
-                            'featured_image' => get_the_post_thumbnail_url($rel_id, 'medium'),
-                        ];
-                    }
-                    wp_reset_postdata();
-                }
-                return $related;
+                return self::get_related_projects_data($post_arr['id'], 3);
             },
             'schema' => [
                 'description' => 'Summary of related projects based on shared categories or tech stack.',

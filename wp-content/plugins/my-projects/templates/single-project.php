@@ -20,15 +20,26 @@ while (have_posts()) :
     $subtitle     = get_post_meta($project_id, 'project_subtitle', true);
     $client_name  = get_post_meta($project_id, 'client_name', true);
     $role         = get_post_meta($project_id, 'project_role', true);
+    $industry     = get_post_meta($project_id, 'project_industry', true);
+    $services     = get_post_meta($project_id, 'project_services', true);
     $year         = get_post_meta($project_id, 'project_year', true);
     $status       = get_post_meta($project_id, 'project_status', true) ?: 'completed';
     $project_url  = get_post_meta($project_id, 'project_url', true);
     $github_url   = get_post_meta($project_id, 'github_url', true);
-    $challenge    = get_post_meta($project_id, 'project_challenge', true);
-    $solution     = get_post_meta($project_id, 'project_solution', true);
-    $results      = get_post_meta($project_id, 'project_results', true);
     $categories   = get_the_terms($project_id, 'project_category');
     $technologies = get_the_terms($project_id, 'project_tech');
+
+    $chapters = [
+        'context'    => ['title' => __('The Context', 'my-projects'), 'content' => get_post_meta($project_id, 'project_context', true)],
+        'challenge'  => ['title' => __('The Challenge', 'my-projects'), 'content' => get_post_meta($project_id, 'project_challenge', true)],
+        'discovery'  => ['title' => __('The Discovery', 'my-projects'), 'content' => get_post_meta($project_id, 'project_discovery', true)],
+        'strategy'   => ['title' => __('The Strategy', 'my-projects'), 'content' => get_post_meta($project_id, 'project_strategy', true)],
+        'making_of'  => ['title' => __('The Making Of', 'my-projects'), 'content' => get_post_meta($project_id, 'project_making_of', true)],
+        'solution'   => ['title' => __('The Solution & Architecture', 'my-projects'), 'content' => get_post_meta($project_id, 'project_solution', true)],
+        'reveal'     => ['title' => __('The Reveal', 'my-projects'), 'content' => get_post_meta($project_id, 'project_reveal', true)],
+        'results'    => ['title' => __('Impact & Results', 'my-projects'), 'content' => get_post_meta($project_id, 'project_results', true)],
+        'reflection' => ['title' => __('The Reflection', 'my-projects'), 'content' => get_post_meta($project_id, 'project_reflection', true)],
+    ];
 
     $gallery_ids_str = get_post_meta($project_id, 'project_gallery', true);
     $gallery_ids     = !empty($gallery_ids_str) ? array_filter(explode(',', $gallery_ids_str)) : [];
@@ -96,46 +107,29 @@ while (have_posts()) :
                 </section>
             <?php endif; ?>
 
-            <?php if (!empty($challenge)) : ?>
-                <section class="amx-section amx-case-study-block amx-challenge-block">
+            <?php
+            $chapter_num = 1;
+            foreach ($chapters as $key => $chapter) :
+                if (empty(trim((string) $chapter['content']))) {
+                    continue;
+                }
+                $badge = str_pad((string) $chapter_num++, 2, '0', STR_PAD_LEFT);
+            ?>
+                <section class="amx-section amx-case-study-block amx-<?php echo esc_attr($key); ?>-block">
                     <h2 class="amx-section-title">
-                        <span class="amx-section-title__badge">01</span>
-                        <?php _e('The Challenge', 'my-projects'); ?>
+                        <span class="amx-section-title__badge"><?php echo esc_html($badge); ?></span>
+                        <?php echo esc_html($chapter['title']); ?>
                     </h2>
                     <div class="amx-section-text">
-                        <?php echo wp_kses_post(wpautop($challenge)); ?>
+                        <?php echo wp_kses_post(wpautop($chapter['content'])); ?>
                     </div>
                 </section>
-            <?php endif; ?>
-
-            <?php if (!empty($solution)) : ?>
-                <section class="amx-section amx-case-study-block amx-solution-block">
-                    <h2 class="amx-section-title">
-                        <span class="amx-section-title__badge">02</span>
-                        <?php _e('The Solution & Architecture', 'my-projects'); ?>
-                    </h2>
-                    <div class="amx-section-text">
-                        <?php echo wp_kses_post(wpautop($solution)); ?>
-                    </div>
-                </section>
-            <?php endif; ?>
-
-            <?php if (!empty($results)) : ?>
-                <section class="amx-section amx-case-study-block amx-results-block">
-                    <h2 class="amx-section-title">
-                        <span class="amx-section-title__badge">03</span>
-                        <?php _e('Impact & Results', 'my-projects'); ?>
-                    </h2>
-                    <div class="amx-section-text">
-                        <?php echo wp_kses_post(wpautop($results)); ?>
-                    </div>
-                </section>
-            <?php endif; ?>
+            <?php endforeach; ?>
 
             <?php if (!empty($gallery_ids)) : ?>
                 <section class="amx-section amx-case-study-block amx-gallery-section">
                     <h2 class="amx-section-title">
-                        <span class="amx-section-title__badge">04</span>
+                        <span class="amx-section-title__badge"><?php echo esc_html(str_pad((string) $chapter_num++, 2, '0', STR_PAD_LEFT)); ?></span>
                         <?php _e('Project Gallery & Visuals', 'my-projects'); ?>
                     </h2>
                     <div class="amx-single-gallery-grid">
@@ -192,6 +186,20 @@ while (have_posts()) :
                         <div class="amx-meta-item">
                             <dt><?php _e('Role', 'my-projects'); ?></dt>
                             <dd><?php echo esc_html($role); ?></dd>
+                        </div>
+                    <?php endif; ?>
+
+                    <?php if (!empty($industry)) : ?>
+                        <div class="amx-meta-item">
+                            <dt><?php _e('Industry', 'my-projects'); ?></dt>
+                            <dd><?php echo esc_html($industry); ?></dd>
+                        </div>
+                    <?php endif; ?>
+
+                    <?php if (!empty($services)) : ?>
+                        <div class="amx-meta-item full-width">
+                            <dt><?php _e('Services Delivered', 'my-projects'); ?></dt>
+                            <dd><?php echo esc_html($services); ?></dd>
                         </div>
                     <?php endif; ?>
 

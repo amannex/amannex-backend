@@ -35,6 +35,10 @@ require_once AMANNEX_PROJECTS_PATH . 'includes/class-blocks.php';
 require_once AMANNEX_PROJECTS_PATH . 'includes/class-ajax.php';
 require_once AMANNEX_PROJECTS_PATH . 'includes/class-import-export.php';
 require_once AMANNEX_PROJECTS_PATH . 'includes/class-webhooks.php';
+require_once AMANNEX_PROJECTS_PATH . 'includes/class-journey-cpt.php';
+require_once AMANNEX_PROJECTS_PATH . 'includes/class-journey-taxonomies.php';
+require_once AMANNEX_PROJECTS_PATH . 'includes/class-journey-meta-fields.php';
+require_once AMANNEX_PROJECTS_PATH . 'includes/class-journey-rest-api.php';
 
 /**
  * Initialize Plugin Components
@@ -50,6 +54,11 @@ function amannex_projects_init() {
     Amannex_Projects_AJAX::init();
     Amannex_Projects_Import_Export::init();
     Amannex_Projects_Webhooks::init();
+
+    Amannex_Journey_CPT::init();
+    Amannex_Journey_Taxonomies::init();
+    Amannex_Journey_Meta_Fields::init();
+    Amannex_Journey_REST_API::init();
 }
 add_action('plugins_loaded', 'amannex_projects_init');
 
@@ -163,6 +172,8 @@ function amannex_register_projects_cpt() {
 register_activation_hook(__FILE__, function () {
     Amannex_Projects_CPT::register_post_type();
     Amannex_Projects_Taxonomies::register_taxonomies();
+    Amannex_Journey_CPT::register_post_type();
+    Amannex_Journey_Taxonomies::register_taxonomies();
     flush_rewrite_rules();
 });
 
