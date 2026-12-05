@@ -144,9 +144,12 @@ class Amannex_Projects_Import_Export {
                 };
 
                 $meta_keys = [
-                    'project_subtitle', 'client_name', 'project_role', 'project_year',
-                    'project_status', 'project_url', 'github_url', 'featured_project',
-                    'project_challenge', 'project_solution', 'project_results',
+                    'project_subtitle', 'client_name', 'project_role', 'project_industry',
+                    'project_services', 'project_year', 'project_status', 'project_url',
+                    'github_url', 'featured_project', 'project_context', 'project_challenge',
+                    'project_discovery', 'project_strategy', 'project_making_of', 'project_solution',
+                    'project_reveal', 'project_results', 'project_reflection',
+                    'project_before_after_label', 'project_before_after_caption',
                     'project_testimonial_quote', 'project_testimonial_author', 'project_testimonial_role',
                 ];
 
